@@ -6,7 +6,7 @@ A **Blender 5.1+ addon** that turns a text prompt into a mesh, entirely on the c
 
 **[Download LocalText3D-Project-1.6.5.zip](https://github.com/ss2858/LocalText3D-BlenderGuiAgent/releases/download/v1.6.5/LocalText3D-Project-1.6.5.zip)** — full project plus the Blender add-on installer.
 
-[Release notes for 1.6.5](https://github.com/ss2858/LocalText3D-BlenderGuiAgent/releases/tag/v1.6.5) · [All releases](https://github.com/ss2858/LocalText3D-BlenderGuiAgent/releases)
+**[Releases](https://github.com/ss2858/LocalText3D-BlenderGuiAgent/releases)** — all versions and downloads · [1.6.5 release notes](https://github.com/ss2858/LocalText3D-BlenderGuiAgent/releases/tag/v1.6.5)
 
 The addon is a sidebar panel. Mesh generation runs in a **local worker** so Blender's Python never loads PyTorch. The GUI Agent runs as a separate localhost sidecar.
 
