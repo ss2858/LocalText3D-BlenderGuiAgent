@@ -140,7 +140,7 @@ def main() -> int:
 
     zip_path = build_addon.build()
     print(f"Addon zip: {zip_path}")
-    print("In Blender 5.1: Get Extensions -> Install from Disk -> that zip")
+    print("In Blender 5.1+ (tested on 5.3): Get Extensions -> Install from Disk -> that zip")
     print("Then N-panel -> Text to 3D -> Engine: Shap-E or TRELLIS -> Generate")
 
     configure_trellis_env()

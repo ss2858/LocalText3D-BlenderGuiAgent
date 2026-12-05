@@ -1,6 +1,6 @@
 # Local Text to 3D
 
-A **Blender 5.1 addon** that turns a text prompt into a mesh, entirely on the computer where you install it. No Meshy, no Tripo, no API keys, no paid service. An optional **local GUI Agent** can drive Blender with an Ollama vision model (mouse and keyboard).
+A **Blender 5.1+ addon** that turns a text prompt into a mesh, entirely on the computer where you install it. No Meshy, no Tripo, no API keys, no paid service. An optional **local GUI Agent** can drive Blender with an Ollama vision model (mouse and keyboard).
 
 The addon is a sidebar panel. Mesh generation runs in a **local worker** so Blender's Python never loads PyTorch. The GUI Agent runs as a separate localhost sidecar.
 
@@ -24,7 +24,7 @@ Share the code or a release archive. Do not share remote access to a running ins
 
 ## Install on your computer
 
-You need Blender 5.1 and **64-bit Python 3.13** from [python.org](https://www.python.org/downloads/) (tick **Add python.exe to PATH** on Windows). A current NVIDIA driver is needed for GPU generation. CPU and mock modes work without one.
+You need **Blender 5.1+** (tested on 5.3) and **64-bit Python 3.13** from [python.org](https://www.python.org/downloads/) (tick **Add python.exe to PATH** on Windows). A current NVIDIA driver is needed for GPU generation. CPU and mock modes work without one.
 
 Blender already has its own Python. The Python you install is only for the **worker** (PyTorch / Shap-E) and the optional agent sidecar.
 
@@ -72,7 +72,7 @@ From the repo folder, with the worker package on `PYTHONPATH` (or via `scripts/r
 
 ### Install the addon
 
-In Blender 5.1: **Edit → Preferences → Get Extensions → Install from Disk** → the `localtext3d-<version>.zip` in `dist/`. Enable **Local Text to 3D**.
+In Blender 5.1+: **Edit → Preferences → Get Extensions → Install from Disk** → the `localtext3d-<version>.zip` in `dist/`. Enable **Local Text to 3D**.
 
 Turn **Online Access** on. Blender needs that permission even for localhost.
 
@@ -99,7 +99,7 @@ Do **not** GPU-render in Cycles while a job is running.
 ## What the panel does
 
 ```
-Blender 5.1 addon  -->  http://127.0.0.1:8765  -->  one local model in VRAM
+Blender 5.1+ addon  -->  http://127.0.0.1:8765  -->  one local model in VRAM
      N-panel            (this computer only)       TRELLIS  or  Shap-E
      import GLB                                      never both at once
 ```

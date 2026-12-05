@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zip the Blender 5.1 extension from addon/."""
+"""Zip the Blender 5.1+ extension from addon/."""
 
 from __future__ import annotations
 
