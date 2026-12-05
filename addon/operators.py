@@ -245,8 +245,9 @@ def _import_glb(context, filepath: str, object_name: str, props, meta: dict):
 
 
 _worker_start_active = False
-_worker_start_deadline = 0.0
-_WORKER_START_TIMEOUT = 300.0
+_worker_start_process = None
+_worker_start_started_at = 0.0
+_worker_start_last_note = 0.0
 
 
 def _apply_worker_health(context, info: dict) -> None:
@@ -263,53 +264,113 @@ def _apply_worker_health(context, info: dict) -> None:
         _set_status(props, "Idle", "Worker is ready. Enter a prompt, then generate.")
 
 
+def _ensure_worker_poll() -> None:
+    timers = bpy.app.timers
+    is_registered = getattr(timers, "is_registered", None)
+    if is_registered is not None and is_registered(_poll_worker_start):
+        return
+    try:
+        timers.register(_poll_worker_start, first_interval=2.0)
+    except (RuntimeError, ValueError):
+        pass
+
+
 def _poll_worker_start():
-    global _worker_start_active
+    global _worker_start_active, _worker_start_process, _worker_start_last_note
     if not _worker_start_active:
         return None
-    if time.monotonic() > _worker_start_deadline:
-        _worker_start_active = False
-        return None
-    context = bpy.context
     try:
+        context = bpy.context
         props = get_props(context)
         prefs = get_prefs(context)
-        info = client.health(prefs.worker_url, timeout=1.5)
     except Exception:
         return 2.0
-    _worker_start_active = False
-    _apply_worker_health(context, info)
-    return None
+    try:
+        info = client.health(prefs.worker_url, timeout=1.5)
+    except Exception:
+        info = None
+    if info is not None:
+        _worker_start_active = False
+        _worker_start_process = None
+        _apply_worker_health(context, info)
+        return None
 
+    proc = _worker_start_process
+    if proc is not None:
+        alive = proc.poll() is None
+    else:
+        alive = launcher.worker_start_alive()
+    if not alive:
+        _worker_start_active = False
+        _worker_start_process = None
+        props.worker_summary = "Worker did not start"
+        _set_status(
+            props,
+            "Worker offline",
+            "START.bat exited before the worker came up. Read that window for the error, then click Check Worker again.",
+        )
+        return None
 
-def _start_worker(context, props, prefs) -> bool:
-    global _worker_start_active, _worker_start_deadline
-    if _worker_start_active and time.monotonic() < _worker_start_deadline:
+    elapsed = int(time.monotonic() - _worker_start_started_at)
+    if elapsed - _worker_start_last_note >= 30:
+        _worker_start_last_note = elapsed
         _set_status(
             props,
             "Worker starting",
-            "START.bat is already starting the worker. First run can take several minutes.",
+            f"START.bat is still running ({elapsed // 60}m {elapsed % 60}s). "
+            "First run can download several GB; keep that window open.",
         )
-        return True
+    return 2.0
+
+
+def _start_worker(context, props, prefs) -> bool:
+    global _worker_start_active, _worker_start_process, _worker_start_started_at, _worker_start_last_note
+    if _worker_start_active:
+        proc = _worker_start_process
+        if proc is not None:
+            alive = proc.poll() is None
+        else:
+            alive = launcher.worker_start_alive()
+        if alive:
+            _set_status(
+                props,
+                "Worker starting",
+                "START.bat is already running. First run can download several GB; keep that window open.",
+            )
+            return True
+        _worker_start_active = False
+        _worker_start_process = None
+
     try:
         root = launcher.find_project_root(prefs.project_root)
     except Exception:
         root = None
     if root is None:
         return False
+
+    already = False
     try:
-        launcher.start_worker(root)
+        proc = launcher.start_worker(root)
+    except launcher.WorkerAlreadyStarting:
+        already = True
+        _worker_start_process = None
     except OSError as exc:
         props.worker_summary = str(exc)
         return False
+    else:
+        _worker_start_process = proc
+
     _worker_start_active = True
-    _worker_start_deadline = time.monotonic() + _WORKER_START_TIMEOUT
-    bpy.app.timers.register(_poll_worker_start, first_interval=2.0)
-    _set_status(
-        props,
-        "Worker starting",
-        f"Opened START.bat from {root}. Leave that window open; first run can download several GB.",
-    )
+    _worker_start_started_at = time.monotonic()
+    _worker_start_last_note = 0.0
+    if not prefs.project_root.strip():
+        prefs.project_root = str(root)
+    _ensure_worker_poll()
+    if already:
+        detail = "Another START.bat is already running. Keep that window open; the add-on will keep checking."
+    else:
+        detail = f"Opened START.bat from {root}. Leave that window open; first run can download several GB."
+    _set_status(props, "Worker starting", detail)
     props.worker_summary = "Starting worker…"
     return True
 
