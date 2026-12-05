@@ -2,6 +2,12 @@
 
 A **Blender 5.1+ addon** that turns a text prompt into a mesh, entirely on the computer where you install it. No Meshy, no Tripo, no API keys, no paid service. An optional **local GUI Agent** can drive Blender with an Ollama vision model (mouse and keyboard).
 
+## Download
+
+**[Download LocalText3D-Project-1.6.5.zip](https://github.com/ss2858/LocalText3D-BlenderGuiAgent/releases/download/v1.6.5/LocalText3D-Project-1.6.5.zip)** — full project plus the Blender add-on installer.
+
+[Release notes for 1.6.5](https://github.com/ss2858/LocalText3D-BlenderGuiAgent/releases/tag/v1.6.5) · [All releases](https://github.com/ss2858/LocalText3D-BlenderGuiAgent/releases)
+
 The addon is a sidebar panel. Mesh generation runs in a **local worker** so Blender's Python never loads PyTorch. The GUI Agent runs as a separate localhost sidecar.
 
 Each person clones this repository and runs the worker and sidecar **on their own machine**. The addon on that machine talks only to:
