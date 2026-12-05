@@ -24,6 +24,9 @@ def _set_status(props, status: str, detail: str) -> None:
     props.status_detail = detail
 
 
+_ENGINE_LABELS = {"trellis": "TRELLIS", "shap_e": "Shap-E"}
+
+
 def _slug(prompt: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9]+", "_", prompt.strip())[:48].strip("_")
     return cleaned or "Text3D"
@@ -257,9 +260,24 @@ def _apply_worker_health(context, info: dict) -> None:
     props.available_engines = ",".join(available)
     _refresh_history(context)
     if props.engine not in available and not info.get("mock"):
-        alt = "shap_e" if "shap_e" in available else (available[0] if available else "")
-        hint = f" Switch Engine to {alt}." if alt else " Start the worker with Shap-E installed."
-        _set_status(props, "Engine missing", f"{props.engine} is not installed.{hint}")
+        requested = props.engine
+        selected = "shap_e" if "shap_e" in available else ("trellis" if "trellis" in available else "")
+        if selected:
+            props.engine = selected
+            _set_status(
+                props,
+                "Idle",
+                f"Worker is ready. Switched Engine from {_ENGINE_LABELS.get(requested, requested)} "
+                f"to {_ENGINE_LABELS.get(selected, selected)} because "
+                f"{_ENGINE_LABELS.get(requested, requested)} is not installed.",
+            )
+        else:
+            _set_status(
+                props,
+                "Engine missing",
+                f"{_ENGINE_LABELS.get(requested, requested)} is not installed. "
+                "Start the worker with Shap-E installed.",
+            )
     else:
         _set_status(props, "Idle", "Worker is ready. Enter a prompt, then generate.")
 
