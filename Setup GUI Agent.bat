@@ -3,6 +3,7 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 title Setup GUI Agent
 
+if exist "runtime\python\python.exe" goto :run_bundled
 where py >nul 2>&1
 if errorlevel 1 goto :try_python
 py -3.13 -c "import sys" >nul 2>&1
@@ -13,10 +14,16 @@ if not errorlevel 1 goto :run_py3
 :try_python
 where python >nul 2>&1
 if not errorlevel 1 goto :run_python
-echo ERROR: Python was not found. Install 64-bit Python 3.13 from python.org
+echo ERROR: No Python runtime was found. The release zip should include runtime\python.
+echo If it is missing, install 64-bit Python 3.13 from python.org
 echo and tick "Add python.exe to PATH".
-pause
+if not "%LOCALTEXT3D_NO_PAUSE%"=="1" pause
 exit /b 1
+
+:run_bundled
+"runtime\python\python.exe" scripts\setup_agent.py %*
+set "EC=%ERRORLEVEL%"
+goto :done
 
 :run_py313
 py -3.13 scripts\setup_agent.py %*
@@ -34,5 +41,5 @@ set "EC=%ERRORLEVEL%"
 
 :done
 if not "%EC%"=="0" echo Setup exited with error code %EC%.
-pause
+if not "%LOCALTEXT3D_NO_PAUSE%"=="1" pause
 exit /b %EC%

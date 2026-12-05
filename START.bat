@@ -1,6 +1,10 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
+if defined LOCALAPPDATA (
+  if not exist "%LOCALAPPDATA%\localtext3d" mkdir "%LOCALAPPDATA%\localtext3d" >nul 2>&1
+  > "%LOCALAPPDATA%\localtext3d\project_root.txt" echo %CD%
+)
 title Local Text to 3D
 set PYTHONUTF8=1
 set PYTHONIOENCODING=utf-8
@@ -10,10 +14,14 @@ echo Worker listens on http://127.0.0.1:8765 on this computer only. Do not port-
 echo Leave this window open.
 echo.
 echo Tip: for TRELLIS on Windows, run:
-echo   py -3.13 scripts\run_all.py --with-trellis
+echo   START.bat --with-trellis
 echo.
 
 set "RUNNER="
+if exist "runtime\python\python.exe" (
+  set "RUNNER=bundled"
+  goto :runner_found
+)
 where py >nul 2>&1
 if not errorlevel 1 (
   py -3.13 -c "import sys" >nul 2>&1
@@ -36,8 +44,9 @@ if not defined RUNNER (
 
 if not defined RUNNER (
   echo.
-  echo ERROR: Python was not found.
-  echo Install 64-bit Python 3.13 from https://www.python.org/downloads/
+  echo ERROR: No Python runtime was found.
+  echo The release zip should include runtime\python. If it is missing,
+  echo install 64-bit Python 3.13 from https://www.python.org/downloads/
   echo During setup, tick "Add python.exe to PATH".
   echo Then double-click START.bat again.
   echo.
@@ -47,7 +56,11 @@ if not defined RUNNER (
   exit /b 1
 )
 
-if "%RUNNER%"=="py313" (
+:runner_found
+if "%RUNNER%"=="bundled" (
+  echo Using bundled Python runtime
+  "runtime\python\python.exe" scripts\run_all.py %*
+) else if "%RUNNER%"=="py313" (
   echo Using: py -3.13
   py -3.13 scripts\run_all.py %*
 ) else if "%RUNNER%"=="py3" (

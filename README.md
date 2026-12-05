@@ -4,9 +4,9 @@ A **Blender 5.1+ addon** that turns a text prompt into a mesh, entirely on the c
 
 ## Download
 
-**[Download LocalText3D-Project-1.6.5.zip](https://github.com/ss2858/LocalText3D-BlenderGuiAgent/releases/download/v1.6.5/LocalText3D-Project-1.6.5.zip)** — full project plus the Blender add-on installer.
+**[Download LocalText3D-Project-1.6.6.zip](https://github.com/ss2858/LocalText3D-BlenderGuiAgent/releases/download/v1.6.6/LocalText3D-Project-1.6.6.zip)** — full project, the Blender add-on installer, and a bundled Python 3.13 runtime.
 
-**[Releases](https://github.com/ss2858/LocalText3D-BlenderGuiAgent/releases)** — all versions and downloads · [1.6.5 release notes](https://github.com/ss2858/LocalText3D-BlenderGuiAgent/releases/tag/v1.6.5)
+**[Releases](https://github.com/ss2858/LocalText3D-BlenderGuiAgent/releases)** — all versions and downloads · [1.6.6 release notes](https://github.com/ss2858/LocalText3D-BlenderGuiAgent/releases/tag/v1.6.6)
 
 The addon is a sidebar panel. Mesh generation runs in a **local worker** so Blender's Python never loads PyTorch. The GUI Agent runs as a separate localhost sidecar.
 
@@ -30,9 +30,9 @@ Share the code or a release archive. Do not share remote access to a running ins
 
 ## Install on your computer
 
-You need **Blender 5.1+** (tested on 5.3) and **64-bit Python 3.13** from [python.org](https://www.python.org/downloads/) (tick **Add python.exe to PATH** on Windows). A current NVIDIA driver is needed for GPU generation. CPU and mock modes work without one.
+You need **Blender 5.1+** (tested on 5.3). The full project zip includes a portable **Python 3.13** runtime in `runtime\python`, so release users do not need a separate Python install. If you run from a source clone, install **64-bit Python 3.13** from [python.org](https://www.python.org/downloads/) (tick **Add python.exe to PATH** on Windows). A current NVIDIA driver is needed for GPU generation. CPU and mock modes work without one.
 
-Blender already has its own Python. The Python you install is only for the **worker** (PyTorch / Shap-E) and the optional agent sidecar.
+Blender already has its own Python. The worker's Python is only for **PyTorch / Shap-E** and the optional agent sidecar. Release users already have it in `runtime\python`.
 
 Clone or unpack the repo anywhere you like. Examples: `C:\path\to\LocalText3D` or `/path/to/LocalText3D`. Every command below is run from that folder.
 
@@ -40,13 +40,17 @@ On a **16 GB-class NVIDIA card**, start with **Shap-E** (`.venv`). Install **TRE
 
 ### Windows
 
+Double-click `START.bat` or `scripts\run_all.bat`. Release users do not need Python installed; the zip includes `runtime\python` and `START.bat` uses it.
+
+From a source clone, run:
+
 ```powershell
 py -3.13 scripts\run_all.py
 ```
 
-Or double-click `START.bat` or `scripts\run_all.bat`.
+Either way, that creates `.venv` with CUDA 12.6 PyTorch + Shap-E (Python 3.13), writes `dist\localtext3d-<version>.zip` (the version comes from `addon\blender_manifest.toml`; the script prints the exact file), and serves `http://127.0.0.1:8765` on **this** computer. First run downloads several GB. Leave the window open.
 
-That creates `.venv` with CUDA 12.6 PyTorch + Shap-E (Python 3.13), writes `dist\localtext3d-<version>.zip` (the version comes from `addon\blender_manifest.toml`; the script prints the exact file), and serves `http://127.0.0.1:8765` on **this** computer. First run downloads several GB. Leave the window open.
+If the worker is offline, the add-on's **Check Worker** button opens `START.bat` for you. If the sidecar is offline, **Start Sidecar** opens `Start GUI Agent.bat`, which installs `.venv-agent` on first use and then starts it.
 
 ### Linux
 
@@ -176,25 +180,20 @@ Ollama is separate and also local: `http://127.0.0.1:11434`. That is not the wor
 ollama pull llama3.2-vision
 ```
 
-2. Create the agent venv (first time only), from `/path/to/LocalText3D`:
+2. Double-click `Start GUI Agent.bat` and leave it running. If `.venv-agent` is missing, it runs `Setup GUI Agent.bat` automatically first. Release users do not need Python installed.
+
+   To create the venv and start the sidecar manually from a source clone:
 
 ```powershell
 py -3.13 scripts\setup_agent.py
-```
-
-On Linux: `python3 scripts/setup_agent.py`. Or double-click `Setup GUI Agent.bat`.
-
-3. Start the sidecar and leave it running:
-
-```powershell
 .\.venv-agent\Scripts\python.exe -m agent serve
 ```
 
-On Linux: `.venv-agent/bin/python -m agent serve`. Or double-click `Start GUI Agent.bat`.
+   On Linux: `python3 scripts/setup_agent.py && .venv-agent/bin/python -m agent serve`.
 
 It serves `http://127.0.0.1:8766` on this computer. The addon accepts only that port.
 
-To start the sidecar from Blender, set **LocalText3D project folder** to your clone (`/path/to/LocalText3D` or `C:\path\to\LocalText3D`). That preference is stored by Blender on your machine. It is not in this repository.
+**Start Sidecar** in Blender launches `Start GUI Agent.bat` for you. If the add-on cannot find the project folder, set **LocalText3D project folder** to the folder that contains `Start GUI Agent.bat` (`/path/to/LocalText3D` or `C:\path\to\LocalText3D`). That preference is stored by Blender on your machine. It is not in this repository.
 
 ### Use in Blender
 

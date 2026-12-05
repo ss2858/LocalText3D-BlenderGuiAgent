@@ -4,6 +4,7 @@ import os
 import random
 import re
 import tempfile
+import time
 from pathlib import Path
 
 import bpy
@@ -11,6 +12,7 @@ from mathutils import Vector
 
 from . import capture
 from . import client
+from . import launcher
 from . import scan
 from . import studio
 from .prefs import get_prefs
@@ -242,6 +244,76 @@ def _import_glb(context, filepath: str, object_name: str, props, meta: dict):
     return _studio_place(context, imported, object_name, props, meta)
 
 
+_worker_start_active = False
+_worker_start_deadline = 0.0
+_WORKER_START_TIMEOUT = 300.0
+
+
+def _apply_worker_health(context, info: dict) -> None:
+    props = get_props(context)
+    props.worker_summary = _format_health(info)
+    available = info.get("available_engines") or []
+    props.available_engines = ",".join(available)
+    _refresh_history(context)
+    if props.engine not in available and not info.get("mock"):
+        alt = "shap_e" if "shap_e" in available else (available[0] if available else "")
+        hint = f" Switch Engine to {alt}." if alt else " Start the worker with Shap-E installed."
+        _set_status(props, "Engine missing", f"{props.engine} is not installed.{hint}")
+    else:
+        _set_status(props, "Idle", "Worker is ready. Enter a prompt, then generate.")
+
+
+def _poll_worker_start():
+    global _worker_start_active
+    if not _worker_start_active:
+        return None
+    if time.monotonic() > _worker_start_deadline:
+        _worker_start_active = False
+        return None
+    context = bpy.context
+    try:
+        props = get_props(context)
+        prefs = get_prefs(context)
+        info = client.health(prefs.worker_url, timeout=1.5)
+    except Exception:
+        return 2.0
+    _worker_start_active = False
+    _apply_worker_health(context, info)
+    return None
+
+
+def _start_worker(context, props, prefs) -> bool:
+    global _worker_start_active, _worker_start_deadline
+    if _worker_start_active and time.monotonic() < _worker_start_deadline:
+        _set_status(
+            props,
+            "Worker starting",
+            "START.bat is already starting the worker. First run can take several minutes.",
+        )
+        return True
+    try:
+        root = launcher.find_project_root(prefs.project_root)
+    except Exception:
+        root = None
+    if root is None:
+        return False
+    try:
+        launcher.start_worker(root)
+    except OSError as exc:
+        props.worker_summary = str(exc)
+        return False
+    _worker_start_active = True
+    _worker_start_deadline = time.monotonic() + _WORKER_START_TIMEOUT
+    bpy.app.timers.register(_poll_worker_start, first_interval=2.0)
+    _set_status(
+        props,
+        "Worker starting",
+        f"Opened START.bat from {root}. Leave that window open; first run can download several GB.",
+    )
+    props.worker_summary = "Starting worker…"
+    return True
+
+
 class LOCALTEXT3D_OT_check_worker(bpy.types.Operator):
     bl_idname = "localtext3d.check_worker"
     bl_label = "Check Worker"
@@ -254,6 +326,9 @@ class LOCALTEXT3D_OT_check_worker(bpy.types.Operator):
             info = client.health(prefs.worker_url, timeout=prefs.request_timeout)
         except client.WorkerError as exc:
             props.worker_summary = str(exc)
+            if _start_worker(context, props, prefs):
+                self.report({"INFO"}, "Starting the local worker…")
+                return {"FINISHED"}
             _set_status(
                 props,
                 "Worker offline",
@@ -262,20 +337,7 @@ class LOCALTEXT3D_OT_check_worker(bpy.types.Operator):
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
 
-        props.worker_summary = _format_health(info)
-        available = info.get("available_engines") or []
-        props.available_engines = ",".join(available)
-        _refresh_history(context)
-        if props.engine not in available and not info.get("mock"):
-            alt = "shap_e" if "shap_e" in available else (available[0] if available else "")
-            hint = f" Switch Engine to {alt}." if alt else " Start the worker with Shap-E installed."
-            _set_status(
-                props,
-                "Engine missing",
-                f"{props.engine} is not installed.{hint}",
-            )
-        else:
-            _set_status(props, "Idle", "Worker is ready. Enter a prompt, then generate.")
+        _apply_worker_health(context, info)
         self.report({"INFO"}, props.worker_summary)
         return {"FINISHED"}
 

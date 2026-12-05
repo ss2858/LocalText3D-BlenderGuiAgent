@@ -18,6 +18,9 @@ Each install binds to 127.0.0.1 only.
 
 Windows
 -------
+This release includes a portable Python 3.13 runtime in runtime\python.
+You do not need to install Python.
+
 1. Put this folder anywhere you like, for example C:\path\to\LocalText3D
 2. Double-click START.bat in that folder.
    First run downloads PyTorch + Shap-E (several GB). Leave the window open.
@@ -34,12 +37,13 @@ TRELLIS (higher quality, Windows native)
 -----------------------------------------
 One-time install (several GB, Python 3.10 venv), from the same folder:
 
-    py -3.13 scripts\setup_trellis.py
+    START.bat --with-trellis
 
-Then double-click START.bat again. Check Worker should list shap_e and trellis.
+Check Worker should list shap_e and trellis.
 In the panel set Engine to TRELLIS (text-large is a fit for a 16 GB card).
 
-You need 64-bit Python 3.13 from python.org with "Add python.exe to PATH".
+Release users do not need Python; runtime\python is included.
+Source clones need 64-bit Python 3.13 from python.org with "Add python.exe to PATH".
 TRELLIS setup also needs Python 3.10 (installed automatically via uv if needed).
 You do not need Linux or WSL.
 
@@ -58,10 +62,12 @@ Worker URL at http://127.0.0.1:8765. Turn Online Access on.
 
 GUI Agent (optional, same computer)
 ------------------------------------
+Double-click "Start GUI Agent.bat". If .venv-agent is missing, it installs
+it automatically first. Release users do not need Python installed.
+
+For a manual source setup:
     py -3.13 scripts\setup_agent.py
     .\.venv-agent\Scripts\python.exe -m agent serve
-
-Or double-click "Setup GUI Agent.bat", then "Start GUI Agent.bat".
 Linux: python3 scripts/setup_agent.py && .venv-agent/bin/python -m agent serve
 
 The sidecar listens on http://127.0.0.1:8766. In the addon, Sidecar URL stays

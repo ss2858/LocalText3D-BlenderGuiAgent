@@ -10,50 +10,27 @@ import bpy
 
 from . import agent_client
 from . import agent_context
+from . import launcher
 from . import llm_client
 from .agent_props import get_agent_props
 from .prefs import get_prefs
 
 
 def _looks_like_project(path: Path) -> bool:
-    return (path / "agent" / "__main__.py").is_file() or (path / ".venv-agent").is_dir()
+    return launcher.is_project(path)
 
 
 def _project_root(context=None) -> Path:
-    env = os.environ.get("LOCALTEXT3D_ROOT")
-    if env:
-        candidate = Path(env).expanduser().resolve()
-        if _looks_like_project(candidate):
-            return candidate
-
+    configured = ""
     if context is not None:
         try:
-            prefs = get_prefs(context)
-            if prefs.project_root.strip():
-                candidate = Path(prefs.project_root).expanduser().resolve()
-                if _looks_like_project(candidate):
-                    return candidate
+            configured = get_prefs(context).project_root
         except Exception:
             pass
-
-    home = Path.home()
-    candidates = [
-        Path(__file__).resolve().parent.parent,
-        Path(__file__).resolve().parent.parent.parent,
-        Path.cwd(),
-        home / "Downloads" / "LocalText3D" / "LocalText3D",
-        home / "Downloads" / "LocalText3D",
-        home / "Desktop" / "LocalText3D" / "LocalText3D",
-        home / "Desktop" / "LocalText3D",
-    ]
-    for candidate in candidates:
-        try:
-            resolved = candidate.resolve()
-        except OSError:
-            continue
-        if _looks_like_project(resolved):
-            return resolved
-    return candidates[0].resolve()
+    found = launcher.find_project_root(configured)
+    if found is not None:
+        return found
+    return Path(__file__).resolve().parent.parent
 
 
 def _venv_agent_python(context=None) -> Path | None:
@@ -311,6 +288,7 @@ class LOCALTEXT3D_OT_agent_start_sidecar(bpy.types.Operator):
         if os.name == "nt":
             creationflags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
 
+        first_setup = py is None
         if py is not None:
             try:
                 subprocess.Popen(
@@ -353,7 +331,13 @@ class LOCALTEXT3D_OT_agent_start_sidecar(bpy.types.Operator):
             pass
 
         props.sidecar_summary = "Sidecar starting…"
-        props.status_detail = f"From {root}. Wait a second, then click Check."
+        if first_setup:
+            props.status_detail = (
+                f"From {root}. First run installs the GUI Agent environment, "
+                "then starts the sidecar automatically."
+            )
+        else:
+            props.status_detail = f"From {root}. Wait a second, then click Check."
         self.report({"INFO"}, "Sidecar process launched")
         return {"FINISHED"}
 
